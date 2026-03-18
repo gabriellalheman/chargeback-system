@@ -28,6 +28,7 @@ export default function CaseForm({ existing }: Props) {
 
   const [form, setForm] = useState({
     transaction_id: existing?.transaction_id ?? '',
+    client_transaction_id: existing?.client_transaction_id ?? '',
     transaction_date: existing?.transaction_date ?? '',
     transaction_type: existing?.transaction_type ?? ('card' as string),
     merchant_name: existing?.merchant_name ?? '',
@@ -100,6 +101,7 @@ export default function CaseForm({ existing }: Props) {
     setForm((prev) => ({
       ...prev,
       transaction_id: data.transaction_id ?? prev.transaction_id,
+      client_transaction_id: data.client_transaction_id ?? prev.client_transaction_id,
       transaction_date: data.transaction_date ?? prev.transaction_date,
       amount: data.amount?.toString() ?? prev.amount,
       mid: data.mid ?? prev.mid,
@@ -130,6 +132,7 @@ export default function CaseForm({ existing }: Props) {
       ...form,
       amount: parseFloat(form.amount),
       chargeback_amount: form.chargeback_amount ? parseFloat(form.chargeback_amount) : null,
+      client_transaction_id: form.client_transaction_id || null,
       merchant_id: form.merchant_id || null,
       card_brand: form.card_brand || null,
       mid: form.mid || null,
@@ -249,6 +252,10 @@ export default function CaseForm({ existing }: Props) {
           <div className="space-y-2">
             <Label>Transaction ID *</Label>
             <Input value={form.transaction_id} onChange={(e) => set('transaction_id', e.target.value)} required />
+          </div>
+          <div className="space-y-2">
+            <Label>Client Transaction ID</Label>
+            <Input value={form.client_transaction_id} onChange={(e) => set('client_transaction_id', e.target.value)} placeholder="e.g. MHTN-31320" />
           </div>
           <div className="space-y-2">
             <Label>Transaction Date *</Label>

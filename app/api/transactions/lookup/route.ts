@@ -59,8 +59,11 @@ export async function GET(req: NextRequest) {
   const rawBrand = (tx.cardData?.cardBrand ?? '').toUpperCase()
   const cardBrand = brandMap[rawBrand] ?? rawBrand
 
+  // Card country: prefer countryCode, fall back to issuingCountry
+  const cardCountry = tx.cardData?.countryCode ?? tx.cardData?.issuingCountry ?? null
+
   // local if issuing country is ID, foreign otherwise
-  const cardType = tx.cardData?.issuingCountry === 'ID' ? 'local' : 'foreign'
+  const cardType = (tx.cardData?.countryCode ?? tx.cardData?.issuingCountry) === 'ID' ? 'local' : 'foreign'
 
   // Masked card number
   const cardNumber = tx.cardData?.first8Digit && tx.cardData?.last4Digit
@@ -69,6 +72,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     transaction_id: tx.paymentUuid,
+    client_transaction_id: tx.clientTransactionId ?? null,
     transaction_date: tx.transactionDate ? tx.transactionDate.split('T')[0] : null,
     transaction_type: 'card',
     amount: tx.amount?.value ? parseFloat(tx.amount.value) : null,
@@ -79,7 +83,7 @@ export async function GET(req: NextRequest) {
       ? tx.authorizationData.acquirerTransactionId[0] ?? null
       : tx.authorizationData?.acquirerTransactionId ?? null,
     issuing_bank: tx.issuingBank ?? null,
-    card_country: tx.cardData?.issuingCountry ?? null,
+    card_country: cardCountry,
     card_type: cardType,
     card_brand: cardBrand || null,
   })

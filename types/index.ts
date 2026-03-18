@@ -32,6 +32,7 @@ export interface ChargebackCase {
   id: string
   // Transaction details
   transaction_id: string
+  client_transaction_id: string | null
   transaction_date: string
   transaction_type: TransactionType
   merchant_name: string
