@@ -71,7 +71,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
         )}
 
         {/* Upload form */}
-        <ShareEvidenceUpload caseId={c.id} />
+        <ShareEvidenceUpload caseId={c.id} merchantName={c.merchant_name} />
 
         <p className="text-center text-xs text-slate-400">
           This is a secure, read-only case link provided by Pivot. If you have questions, please contact your account manager.

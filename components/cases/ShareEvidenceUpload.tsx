@@ -13,15 +13,14 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 )
 
-export default function ShareEvidenceUpload({ caseId }: { caseId: string }) {
+export default function ShareEvidenceUpload({ caseId, merchantName }: { caseId: string; merchantName: string }) {
   const [uploading, setUploading] = useState(false)
-  const [name, setName] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [uploaded, setUploaded] = useState(false)
 
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault()
-    if (!file || !name) return
+    if (!file) return
     setUploading(true)
 
     const path = `${caseId}/merchant-${Date.now()}-${file.name}`
@@ -41,7 +40,7 @@ export default function ShareEvidenceUpload({ caseId }: { caseId: string }) {
       file_url: publicUrl,
       file_size: file.size,
       uploaded_by: 'merchant',
-      uploader_name: name,
+      uploader_name: merchantName,
     })
 
     if (dbError) {
@@ -69,15 +68,6 @@ export default function ShareEvidenceUpload({ caseId }: { caseId: string }) {
       <h2 className="font-semibold text-slate-900 mb-4">Upload Evidence</h2>
       <form onSubmit={handleUpload} className="space-y-4">
         <div className="space-y-2">
-          <Label>Your Name / Company</Label>
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. John Doe – PT Example Indonesia"
-            required
-          />
-        </div>
-        <div className="space-y-2">
           <Label>Evidence File</Label>
           <Input
             type="file"
@@ -87,7 +77,7 @@ export default function ShareEvidenceUpload({ caseId }: { caseId: string }) {
           />
           <p className="text-xs text-slate-400">Accepted: PDF, images, Word, Excel, ZIP. Max 50MB.</p>
         </div>
-        <Button type="submit" disabled={uploading || !file || !name} className="w-full">
+        <Button type="submit" disabled={uploading || !file} className="w-full">
           <Upload className="w-4 h-4 mr-2" />
           {uploading ? 'Uploading...' : 'Submit Evidence'}
         </Button>
