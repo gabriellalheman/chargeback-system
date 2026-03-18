@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
-const CC_API_BASE = 'https://api.harsya.com/backend-portal/crm/v1/creditcard/transaction/list'
+const CC_API_BASE = 'https://api.pivot-payment.com/backend-portal/crm/v1/creditcard/transaction/list'
 const API_KEY = process.env.PIVOT_API_KEY!
 
 export async function GET(req: NextRequest) {
