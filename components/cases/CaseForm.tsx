@@ -9,9 +9,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
 import { ChargebackCase } from '@/types'
+import { CHARGEBACK_CODES, CARD_BRANDS, CardBrand } from '@/lib/chargeback-codes'
 
 interface Props {
   existing?: ChargebackCase
@@ -31,6 +31,7 @@ export default function CaseForm({ existing }: Props) {
     amount: existing?.amount?.toString() ?? '',
     acquiring_bank: existing?.acquiring_bank ?? '',
     // Card-specific
+    card_brand: existing?.card_brand ?? '',
     mid: existing?.mid ?? '',
     card_number: existing?.card_number ?? '',
     rrn: existing?.rrn ?? '',
@@ -56,6 +57,27 @@ export default function CaseForm({ existing }: Props) {
     setForm((prev) => ({ ...prev, [field]: value ?? '' }))
   }
 
+  // When a chargeback code is selected, auto-fill the reason
+  function selectChargebackCode(code: string) {
+    const brand = form.card_brand as CardBrand
+    const match = CHARGEBACK_CODES[brand]?.find((c) => c.code === code)
+    setForm((prev) => ({
+      ...prev,
+      chargeback_code: code,
+      chargeback_reason: match?.reason ?? prev.chargeback_reason,
+    }))
+  }
+
+  // When card brand changes, reset chargeback code + reason
+  function selectCardBrand(brand: string) {
+    setForm((prev) => ({
+      ...prev,
+      card_brand: brand,
+      chargeback_code: '',
+      chargeback_reason: '',
+    }))
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -67,6 +89,7 @@ export default function CaseForm({ existing }: Props) {
       amount: parseFloat(form.amount),
       chargeback_amount: form.chargeback_amount ? parseFloat(form.chargeback_amount) : null,
       merchant_id: form.merchant_id || null,
+      card_brand: form.card_brand || null,
       mid: form.mid || null,
       card_number: form.card_number || null,
       rrn: form.rrn || null,
@@ -97,7 +120,6 @@ export default function CaseForm({ existing }: Props) {
         return
       }
 
-      // Audit log
       await supabase.from('audit_logs').insert({
         case_id: existing.id,
         action: 'updated',
@@ -120,7 +142,6 @@ export default function CaseForm({ existing }: Props) {
         return
       }
 
-      // Audit log
       await supabase.from('audit_logs').insert({
         case_id: data.id,
         action: 'created',
@@ -135,6 +156,8 @@ export default function CaseForm({ existing }: Props) {
   }
 
   const isCard = form.transaction_type === 'card'
+  const selectedBrand = form.card_brand as CardBrand
+  const availableCodes = selectedBrand ? CHARGEBACK_CODES[selectedBrand] ?? [] : []
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -191,6 +214,27 @@ export default function CaseForm({ existing }: Props) {
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
+              <Label>Card Brand</Label>
+              <Select value={form.card_brand ?? ''} onValueChange={(v) => selectCardBrand(v ?? '')}>
+                <SelectTrigger><SelectValue placeholder="Select brand..." /></SelectTrigger>
+                <SelectContent>
+                  {CARD_BRANDS.map((brand) => (
+                    <SelectItem key={brand} value={brand}>{brand}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Card Type</Label>
+              <Select value={form.card_type} onValueChange={(v) => set('card_type', v)}>
+                <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="local">Local</SelectItem>
+                  <SelectItem value="foreign">Foreign</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
               <Label>MID</Label>
               <Input value={form.mid} onChange={(e) => set('mid', e.target.value)} />
             </div>
@@ -214,16 +258,6 @@ export default function CaseForm({ existing }: Props) {
               <Label>Card Country</Label>
               <Input value={form.card_country} onChange={(e) => set('card_country', e.target.value)} placeholder="e.g. Indonesia" />
             </div>
-            <div className="space-y-2">
-              <Label>Card Type</Label>
-              <Select value={form.card_type} onValueChange={(v) => set('card_type', v)}>
-                <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="local">Local</SelectItem>
-                  <SelectItem value="foreign">Foreign</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
           </CardContent>
         </Card>
       )}
@@ -239,16 +273,52 @@ export default function CaseForm({ existing }: Props) {
             <Input type="date" value={form.chargeback_date} onChange={(e) => set('chargeback_date', e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label>Chargeback Code</Label>
-            <Input value={form.chargeback_code} onChange={(e) => set('chargeback_code', e.target.value)} placeholder="e.g. 4853" />
-          </div>
-          <div className="col-span-2 space-y-2">
-            <Label>Chargeback Reason</Label>
-            <Input value={form.chargeback_reason} onChange={(e) => set('chargeback_reason', e.target.value)} />
-          </div>
-          <div className="space-y-2">
             <Label>Chargeback Amount (IDR)</Label>
             <Input type="number" value={form.chargeback_amount} onChange={(e) => set('chargeback_amount', e.target.value)} min={0} />
+          </div>
+
+          {/* Code dropdown — only if card brand is selected */}
+          <div className="space-y-2">
+            <Label>
+              Chargeback Code
+              {!form.card_brand && isCard && (
+                <span className="text-xs text-slate-400 ml-1">(select card brand first)</span>
+              )}
+            </Label>
+            {availableCodes.length > 0 ? (
+              <Select value={form.chargeback_code ?? ''} onValueChange={(v) => selectChargebackCode(v ?? '')}>
+                <SelectTrigger><SelectValue placeholder="Select code..." /></SelectTrigger>
+                <SelectContent>
+                  {availableCodes.map((c) => (
+                    <SelectItem key={c.code} value={c.code}>
+                      {c.code} — {c.reason}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                value={form.chargeback_code}
+                onChange={(e) => set('chargeback_code', e.target.value)}
+                placeholder={isCard ? 'Select card brand to load codes' : 'e.g. 4853'}
+                disabled={isCard && !form.card_brand}
+              />
+            )}
+          </div>
+
+          {/* Reason — auto-filled when code selected, editable */}
+          <div className="space-y-2">
+            <Label>
+              Chargeback Reason
+              {form.chargeback_code && availableCodes.length > 0 && (
+                <span className="text-xs text-slate-400 ml-1">(auto-filled)</span>
+              )}
+            </Label>
+            <Input
+              value={form.chargeback_reason}
+              onChange={(e) => set('chargeback_reason', e.target.value)}
+              placeholder="Auto-filled when code is selected"
+            />
           </div>
         </CardContent>
       </Card>

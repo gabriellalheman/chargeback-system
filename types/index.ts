@@ -25,6 +25,7 @@ export const CASE_STATUS_COLORS: Record<CaseStatus, string> = {
 }
 
 export type CardType = 'local' | 'foreign'
+export type CardBrand = 'Visa' | 'Mastercard' | 'JCB'
 export type TransactionType = 'card' | 'virtual_account' | 'payout' | 'other'
 
 export interface ChargebackCase {
@@ -45,6 +46,7 @@ export interface ChargebackCase {
   issuing_bank: string | null
   card_country: string | null
   card_type: CardType | null
+  card_brand: CardBrand | null
   // Chargeback details
   chargeback_date: string | null
   chargeback_code: string | null
