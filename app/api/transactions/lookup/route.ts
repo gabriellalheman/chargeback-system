@@ -29,13 +29,13 @@ export async function GET(req: NextRequest) {
 
   const json = await res.json()
 
-  // Log raw response to help debug structure
-  console.log('Pivot API raw response:', JSON.stringify(json).slice(0, 500))
-
-  // Handle various response shapes: array, { data: [] }, { transactions: [] }, or single object
+  // Handle various response shapes
   let tx = null
   if (Array.isArray(json)) {
     tx = json[0]
+  } else if (Array.isArray(json?.data?.data)) {
+    // { code, data: { data: [...] } }  ← actual Pivot shape
+    tx = json.data.data[0]
   } else if (Array.isArray(json?.data)) {
     tx = json.data[0]
   } else if (Array.isArray(json?.transactions)) {
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
   } else if (Array.isArray(json?.content)) {
     tx = json.content[0]
   } else if (json && typeof json === 'object' && json.paymentUuid) {
-    tx = json // single object
+    tx = json
   } else if (json && typeof json === 'object' && json.clientTransactionId) {
     tx = json
   }
@@ -75,7 +75,9 @@ export async function GET(req: NextRequest) {
     mid: tx.authorizationData?.bankMerchantId ?? null,
     card_number: cardNumber,
     approval_code: tx.authorizationData?.approvalCode ?? null,
-    rrn: tx.authorizationData?.acquirerTransactionId ?? null,
+    rrn: Array.isArray(tx.authorizationData?.acquirerTransactionId)
+      ? tx.authorizationData.acquirerTransactionId[0] ?? null
+      : tx.authorizationData?.acquirerTransactionId ?? null,
     issuing_bank: tx.issuingBank ?? null,
     card_country: tx.cardData?.issuingCountry ?? null,
     card_type: cardType,
