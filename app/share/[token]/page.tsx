@@ -4,14 +4,14 @@ import { ChargebackCase, CaseEvidence } from '@/types'
 import { formatDate, formatCurrency } from '@/lib/utils'
 import ShareEvidenceUpload from '@/components/cases/ShareEvidenceUpload'
 
-// Use service role for reading via share token (bypasses RLS)
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
-
 export default async function SharePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
+
+  // Create client inside the function so env vars are available at runtime
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
 
   const { data: caseData } = await supabase
     .from('chargeback_cases')
