@@ -87,7 +87,7 @@ export default function CaseForm({ existing }: Props) {
     setLookupLoading(true)
     setLookupDone(false)
 
-    const res = await fetch(`/api/transactions/lookup?paymentUuid=${encodeURIComponent(lookupId.trim())}`)
+    const res = await fetch(`/api/transactions/lookup?clientTransactionId=${encodeURIComponent(lookupId.trim())}`)
     const data = await res.json()
 
     if (!res.ok) {
@@ -262,7 +262,7 @@ export default function CaseForm({ existing }: Props) {
               <Input
                 value={lookupId}
                 onChange={(e) => { setLookupId(e.target.value); setLookupDone(false) }}
-                placeholder="e.g. 1faa8433-8720-42d1-aa2d-63a27fd1f976"
+                placeholder="e.g. PAPER20260317115228034421"
                 className="font-mono text-sm"
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleLookup())}
               />

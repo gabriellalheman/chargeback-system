@@ -9,10 +9,10 @@ export async function GET(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const paymentUuid = req.nextUrl.searchParams.get('paymentUuid')
-  if (!paymentUuid) return NextResponse.json({ error: 'paymentUuid is required' }, { status: 400 })
+  const clientTransactionId = req.nextUrl.searchParams.get('clientTransactionId')
+  if (!clientTransactionId) return NextResponse.json({ error: 'clientTransactionId is required' }, { status: 400 })
 
-  const res = await fetch(`${CC_API_BASE}?paymentUuid=${encodeURIComponent(paymentUuid)}`, {
+  const res = await fetch(`${CC_API_BASE}?clientTransactionId=${encodeURIComponent(clientTransactionId)}`, {
     headers: { 'X-CRM-KEY': API_KEY },
   })
 
