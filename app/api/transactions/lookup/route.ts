@@ -12,7 +12,14 @@ export async function GET(req: NextRequest) {
   const clientTransactionId = req.nextUrl.searchParams.get('clientTransactionId')
   if (!clientTransactionId) return NextResponse.json({ error: 'clientTransactionId is required' }, { status: 400 })
 
-  const res = await fetch(`${CC_API_BASE}?clientTransactionId=${encodeURIComponent(clientTransactionId)}`, {
+  const params = new URLSearchParams({
+    chargeFrom: '',
+    chargeTo: '',
+    clientTransactionId,
+    page: '1',
+    perPage: '100',
+  })
+  const res = await fetch(`${CC_API_BASE}?${params}`, {
     headers: { 'X-CRM-KEY': API_KEY },
   })
 
