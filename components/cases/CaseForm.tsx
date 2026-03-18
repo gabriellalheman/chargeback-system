@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { ChargebackCase } from '@/types'
 import { CHARGEBACK_CODES, CARD_BRANDS, CardBrand } from '@/lib/chargeback-codes'
+import { Search, CheckCircle } from 'lucide-react'
 
 interface Props {
   existing?: ChargebackCase
@@ -21,6 +22,9 @@ export default function CaseForm({ existing }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
+  const [lookupId, setLookupId] = useState('')
+  const [lookupLoading, setLookupLoading] = useState(false)
+  const [lookupDone, setLookupDone] = useState(false)
 
   const [form, setForm] = useState({
     transaction_id: existing?.transaction_id ?? '',
@@ -76,6 +80,44 @@ export default function CaseForm({ existing }: Props) {
       chargeback_code: '',
       chargeback_reason: '',
     }))
+  }
+
+  async function handleLookup() {
+    if (!lookupId.trim()) return
+    setLookupLoading(true)
+    setLookupDone(false)
+
+    const res = await fetch(`/api/transactions/lookup?paymentUuid=${encodeURIComponent(lookupId.trim())}`)
+    const data = await res.json()
+
+    if (!res.ok) {
+      toast.error(data.error ?? 'Transaction not found')
+      setLookupLoading(false)
+      return
+    }
+
+    // Auto-fill all fields returned from the API
+    setForm((prev) => ({
+      ...prev,
+      transaction_id: data.transaction_id ?? prev.transaction_id,
+      transaction_date: data.transaction_date ?? prev.transaction_date,
+      amount: data.amount?.toString() ?? prev.amount,
+      mid: data.mid ?? prev.mid,
+      card_number: data.card_number ?? prev.card_number,
+      approval_code: data.approval_code ?? prev.approval_code,
+      rrn: data.rrn ?? prev.rrn,
+      issuing_bank: data.issuing_bank ?? prev.issuing_bank,
+      card_country: data.card_country ?? prev.card_country,
+      card_type: data.card_type ?? prev.card_type,
+      card_brand: data.card_brand ?? prev.card_brand,
+      // Reset chargeback code/reason if brand changed
+      chargeback_code: '',
+      chargeback_reason: '',
+    }))
+
+    setLookupDone(true)
+    toast.success('Transaction found — fields auto-filled')
+    setLookupLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -205,6 +247,43 @@ export default function CaseForm({ existing }: Props) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Card transaction lookup */}
+      {isCard && !existing && (
+        <Card className="border-blue-100 bg-blue-50/50">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base text-blue-800">Look Up Card Transaction</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-blue-600">
+              Enter the Payment UUID to auto-fill transaction details from Pivot.
+            </p>
+            <div className="flex gap-2">
+              <Input
+                value={lookupId}
+                onChange={(e) => { setLookupId(e.target.value); setLookupDone(false) }}
+                placeholder="e.g. 1faa8433-8720-42d1-aa2d-63a27fd1f976"
+                className="font-mono text-sm"
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleLookup())}
+              />
+              <Button
+                type="button"
+                onClick={handleLookup}
+                disabled={lookupLoading || !lookupId.trim()}
+                className="shrink-0"
+              >
+                {lookupLoading ? 'Looking up...' : <><Search className="w-4 h-4 mr-1" />Look Up</>}
+              </Button>
+            </div>
+            {lookupDone && (
+              <div className="flex items-center gap-2 text-sm text-green-700">
+                <CheckCircle className="w-4 h-4" />
+                Fields auto-filled. Please fill in Merchant Name and Acquiring Bank below.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Card-specific fields */}
       {isCard && (
