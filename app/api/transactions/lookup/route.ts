@@ -22,10 +22,26 @@ export async function GET(req: NextRequest) {
 
   const json = await res.json()
 
-  // The API returns a list — grab the first matching transaction
-  const tx = Array.isArray(json) ? json[0] : json?.data?.[0] ?? json
+  // Log raw response to help debug structure
+  console.log('Pivot API raw response:', JSON.stringify(json).slice(0, 500))
 
-  if (!tx) return NextResponse.json({ error: 'Transaction not found' }, { status: 404 })
+  // Handle various response shapes: array, { data: [] }, { transactions: [] }, or single object
+  let tx = null
+  if (Array.isArray(json)) {
+    tx = json[0]
+  } else if (Array.isArray(json?.data)) {
+    tx = json.data[0]
+  } else if (Array.isArray(json?.transactions)) {
+    tx = json.transactions[0]
+  } else if (Array.isArray(json?.content)) {
+    tx = json.content[0]
+  } else if (json && typeof json === 'object' && json.paymentUuid) {
+    tx = json // single object
+  } else if (json && typeof json === 'object' && json.clientTransactionId) {
+    tx = json
+  }
+
+  if (!tx) return NextResponse.json({ error: 'Transaction not found', raw: json }, { status: 404 })
 
   // Normalize card brand to match our dropdown values
   const brandMap: Record<string, string> = {

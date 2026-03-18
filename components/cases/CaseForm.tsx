@@ -203,6 +203,43 @@ export default function CaseForm({ existing }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Card transaction lookup — shown first for new card cases */}
+      {isCard && !existing && (
+        <Card className="border-blue-100 bg-blue-50/50">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base text-blue-800">Look Up Card Transaction</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-blue-600">
+              Enter the Client Transaction ID to auto-fill transaction details from Pivot.
+            </p>
+            <div className="flex gap-2">
+              <Input
+                value={lookupId}
+                onChange={(e) => { setLookupId(e.target.value); setLookupDone(false) }}
+                placeholder="e.g. PAPER20260317115228034421"
+                className="font-mono text-sm"
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleLookup())}
+              />
+              <Button
+                type="button"
+                onClick={handleLookup}
+                disabled={lookupLoading || !lookupId.trim()}
+                className="shrink-0"
+              >
+                {lookupLoading ? 'Looking up...' : <><Search className="w-4 h-4 mr-1" />Look Up</>}
+              </Button>
+            </div>
+            {lookupDone && (
+              <div className="flex items-center gap-2 text-sm text-green-700">
+                <CheckCircle className="w-4 h-4" />
+                Fields auto-filled. Please fill in Merchant Name and Acquiring Bank below.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Transaction details */}
       <Card>
         <CardHeader>
@@ -247,43 +284,6 @@ export default function CaseForm({ existing }: Props) {
           </div>
         </CardContent>
       </Card>
-
-      {/* Card transaction lookup */}
-      {isCard && !existing && (
-        <Card className="border-blue-100 bg-blue-50/50">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base text-blue-800">Look Up Card Transaction</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-blue-600">
-              Enter the Payment UUID to auto-fill transaction details from Pivot.
-            </p>
-            <div className="flex gap-2">
-              <Input
-                value={lookupId}
-                onChange={(e) => { setLookupId(e.target.value); setLookupDone(false) }}
-                placeholder="e.g. PAPER20260317115228034421"
-                className="font-mono text-sm"
-                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleLookup())}
-              />
-              <Button
-                type="button"
-                onClick={handleLookup}
-                disabled={lookupLoading || !lookupId.trim()}
-                className="shrink-0"
-              >
-                {lookupLoading ? 'Looking up...' : <><Search className="w-4 h-4 mr-1" />Look Up</>}
-              </Button>
-            </div>
-            {lookupDone && (
-              <div className="flex items-center gap-2 text-sm text-green-700">
-                <CheckCircle className="w-4 h-4" />
-                Fields auto-filled. Please fill in Merchant Name and Acquiring Bank below.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
 
       {/* Card-specific fields */}
       {isCard && (
