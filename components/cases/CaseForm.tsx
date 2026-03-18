@@ -1,0 +1,306 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
+import { toast } from 'sonner'
+import { ChargebackCase } from '@/types'
+
+interface Props {
+  existing?: ChargebackCase
+}
+
+export default function CaseForm({ existing }: Props) {
+  const router = useRouter()
+  const supabase = createClient()
+  const [loading, setLoading] = useState(false)
+
+  const [form, setForm] = useState({
+    transaction_id: existing?.transaction_id ?? '',
+    transaction_date: existing?.transaction_date ?? '',
+    transaction_type: existing?.transaction_type ?? ('card' as string),
+    merchant_name: existing?.merchant_name ?? '',
+    merchant_id: existing?.merchant_id ?? '',
+    amount: existing?.amount?.toString() ?? '',
+    acquiring_bank: existing?.acquiring_bank ?? '',
+    // Card-specific
+    mid: existing?.mid ?? '',
+    card_number: existing?.card_number ?? '',
+    rrn: existing?.rrn ?? '',
+    approval_code: existing?.approval_code ?? '',
+    issuing_bank: existing?.issuing_bank ?? '',
+    card_country: existing?.card_country ?? '',
+    card_type: existing?.card_type ?? '',
+    // Chargeback details
+    chargeback_date: existing?.chargeback_date ?? '',
+    chargeback_code: existing?.chargeback_code ?? '',
+    chargeback_reason: existing?.chargeback_reason ?? '',
+    chargeback_amount: existing?.chargeback_amount?.toString() ?? '',
+    // Deadlines
+    deadline_merchant_response: existing?.deadline_merchant_response ?? '',
+    deadline_pivot_response: existing?.deadline_pivot_response ?? '',
+    deadline_chargeback: existing?.deadline_chargeback ?? '',
+    arbitration_date: existing?.arbitration_date ?? '',
+    // Notes
+    notes: existing?.notes ?? '',
+  })
+
+  function set(field: string, value: string | null) {
+    setForm((prev) => ({ ...prev, [field]: value ?? '' }))
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+
+    const { data: { user } } = await supabase.auth.getUser()
+
+    const payload = {
+      ...form,
+      amount: parseFloat(form.amount),
+      chargeback_amount: form.chargeback_amount ? parseFloat(form.chargeback_amount) : null,
+      merchant_id: form.merchant_id || null,
+      mid: form.mid || null,
+      card_number: form.card_number || null,
+      rrn: form.rrn || null,
+      approval_code: form.approval_code || null,
+      issuing_bank: form.issuing_bank || null,
+      card_country: form.card_country || null,
+      card_type: form.card_type || null,
+      chargeback_date: form.chargeback_date || null,
+      chargeback_code: form.chargeback_code || null,
+      chargeback_reason: form.chargeback_reason || null,
+      deadline_merchant_response: form.deadline_merchant_response || null,
+      deadline_pivot_response: form.deadline_pivot_response || null,
+      deadline_chargeback: form.deadline_chargeback || null,
+      arbitration_date: form.arbitration_date || null,
+      notes: form.notes || null,
+      created_by: user?.id,
+    }
+
+    if (existing) {
+      const { error } = await supabase
+        .from('chargeback_cases')
+        .update({ ...payload, updated_at: new Date().toISOString() })
+        .eq('id', existing.id)
+
+      if (error) {
+        toast.error(error.message)
+        setLoading(false)
+        return
+      }
+
+      // Audit log
+      await supabase.from('audit_logs').insert({
+        case_id: existing.id,
+        action: 'updated',
+        performed_by: user?.id,
+        performed_by_email: user?.email,
+      })
+
+      toast.success('Case updated')
+      router.push(`/cases/${existing.id}`)
+    } else {
+      const { data, error } = await supabase
+        .from('chargeback_cases')
+        .insert(payload)
+        .select()
+        .single()
+
+      if (error || !data) {
+        toast.error(error?.message ?? 'Failed to create case')
+        setLoading(false)
+        return
+      }
+
+      // Audit log
+      await supabase.from('audit_logs').insert({
+        case_id: data.id,
+        action: 'created',
+        new_value: `Case created for ${form.merchant_name}`,
+        performed_by: user?.id,
+        performed_by_email: user?.email,
+      })
+
+      toast.success('Case created')
+      router.push(`/cases/${data.id}`)
+    }
+  }
+
+  const isCard = form.transaction_type === 'card'
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Transaction details */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Transaction Details</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Transaction ID *</Label>
+            <Input value={form.transaction_id} onChange={(e) => set('transaction_id', e.target.value)} required />
+          </div>
+          <div className="space-y-2">
+            <Label>Transaction Date *</Label>
+            <Input type="date" value={form.transaction_date} onChange={(e) => set('transaction_date', e.target.value)} required />
+          </div>
+          <div className="space-y-2">
+            <Label>Transaction Type *</Label>
+            <Select value={form.transaction_type ?? 'card'} onValueChange={(v) => set('transaction_type', v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="card">Card</SelectItem>
+                <SelectItem value="virtual_account">Virtual Account</SelectItem>
+                <SelectItem value="payout">Payout</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Acquiring Bank *</Label>
+            <Input value={form.acquiring_bank} onChange={(e) => set('acquiring_bank', e.target.value)} required />
+          </div>
+          <div className="space-y-2">
+            <Label>Merchant Name *</Label>
+            <Input value={form.merchant_name} onChange={(e) => set('merchant_name', e.target.value)} required />
+          </div>
+          <div className="space-y-2">
+            <Label>Merchant ID <span className="text-slate-400 text-xs">(for balance deduction)</span></Label>
+            <Input value={form.merchant_id} onChange={(e) => set('merchant_id', e.target.value)} placeholder="Optional" />
+          </div>
+          <div className="space-y-2">
+            <Label>Transaction Amount (IDR) *</Label>
+            <Input type="number" value={form.amount} onChange={(e) => set('amount', e.target.value)} required min={0} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Card-specific fields */}
+      {isCard && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Card Details</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>MID</Label>
+              <Input value={form.mid} onChange={(e) => set('mid', e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Card Number (masked)</Label>
+              <Input value={form.card_number} onChange={(e) => set('card_number', e.target.value)} placeholder="e.g. 4111****1111" />
+            </div>
+            <div className="space-y-2">
+              <Label>RRN</Label>
+              <Input value={form.rrn} onChange={(e) => set('rrn', e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Approval Code</Label>
+              <Input value={form.approval_code} onChange={(e) => set('approval_code', e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Issuing Bank</Label>
+              <Input value={form.issuing_bank} onChange={(e) => set('issuing_bank', e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Card Country</Label>
+              <Input value={form.card_country} onChange={(e) => set('card_country', e.target.value)} placeholder="e.g. Indonesia" />
+            </div>
+            <div className="space-y-2">
+              <Label>Card Type</Label>
+              <Select value={form.card_type} onValueChange={(v) => set('card_type', v)}>
+                <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="local">Local</SelectItem>
+                  <SelectItem value="foreign">Foreign</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Chargeback details */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Chargeback Details</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Chargeback Date</Label>
+            <Input type="date" value={form.chargeback_date} onChange={(e) => set('chargeback_date', e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Chargeback Code</Label>
+            <Input value={form.chargeback_code} onChange={(e) => set('chargeback_code', e.target.value)} placeholder="e.g. 4853" />
+          </div>
+          <div className="col-span-2 space-y-2">
+            <Label>Chargeback Reason</Label>
+            <Input value={form.chargeback_reason} onChange={(e) => set('chargeback_reason', e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Chargeback Amount (IDR)</Label>
+            <Input type="number" value={form.chargeback_amount} onChange={(e) => set('chargeback_amount', e.target.value)} min={0} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Deadlines */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Deadlines</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Merchant Response Deadline</Label>
+            <Input type="date" value={form.deadline_merchant_response} onChange={(e) => set('deadline_merchant_response', e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Pivot → Bank Response Deadline</Label>
+            <Input type="date" value={form.deadline_pivot_response} onChange={(e) => set('deadline_pivot_response', e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Chargeback Deadline</Label>
+            <Input type="date" value={form.deadline_chargeback} onChange={(e) => set('deadline_chargeback', e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Arbitration Date</Label>
+            <Input type="date" value={form.arbitration_date} onChange={(e) => set('arbitration_date', e.target.value)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Notes */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Internal Notes</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Textarea
+            value={form.notes}
+            onChange={(e) => set('notes', e.target.value)}
+            placeholder="Any internal notes about this case..."
+            rows={3}
+          />
+        </CardContent>
+      </Card>
+
+      <div className="flex gap-3">
+        <Button type="submit" disabled={loading}>
+          {loading ? 'Saving...' : existing ? 'Save Changes' : 'Create Case'}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => router.back()}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}
