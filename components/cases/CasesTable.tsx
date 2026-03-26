@@ -1,30 +1,43 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { ChargebackCase, CaseStatus, CASE_STATUS_LABELS, CASE_STATUS_COLORS } from '@/types'
 import { formatCurrency, formatDate, daysUntil, getDeadlineColor } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Badge } from '@/components/ui/badge'
-import { Search } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Search, Download } from 'lucide-react'
 
 export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [merchantFilter, setMerchantFilter] = useState<string>('all')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+
+  const merchants = useMemo(
+    () => Array.from(new Set(cases.map((c) => c.merchant_name))).sort(),
+    [cases]
+  )
 
   const filtered = cases.filter((c) => {
+    const q = search.toLowerCase()
     const matchesSearch =
-      search === '' ||
-      c.transaction_id.toLowerCase().includes(search.toLowerCase()) ||
-      c.merchant_name.toLowerCase().includes(search.toLowerCase()) ||
-      (c.card_number ?? '').includes(search) ||
-      (c.rrn ?? '').toLowerCase().includes(search.toLowerCase())
+      q === '' ||
+      c.transaction_id.toLowerCase().includes(q) ||
+      c.merchant_name.toLowerCase().includes(q) ||
+      (c.client_transaction_id ?? '').toLowerCase().includes(q) ||
+      (c.card_number ?? '').includes(q) ||
+      (c.rrn ?? '').toLowerCase().includes(q)
     const matchesStatus = statusFilter === 'all' || c.status === statusFilter
-    return matchesSearch && matchesStatus
+    const matchesMerchant = merchantFilter === 'all' || c.merchant_name === merchantFilter
+    const caseDate = c.created_at.slice(0, 10)
+    const matchesDateFrom = !dateFrom || caseDate >= dateFrom
+    const matchesDateTo = !dateTo || caseDate <= dateTo
+    return matchesSearch && matchesStatus && matchesMerchant && matchesDateFrom && matchesDateTo
   })
 
-  // Nearest deadline for display
   function nearestDeadline(c: ChargebackCase): { label: string; date: string; days: number } | null {
     const deadlines = [
       { label: 'Merchant', date: c.deadline_merchant_response },
@@ -39,21 +52,65 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
     return upcoming[0] ? { label: upcoming[0].label, date: upcoming[0].date!, days: upcoming[0].days } : null
   }
 
+  function exportCSV() {
+    const headers = [
+      'Transaction ID', 'Client Tx ID', 'Merchant', 'Merchant ID',
+      'Amount', 'Chargeback Amount', 'Status', 'Acquiring Bank', 'MID',
+      'Card Number', 'RRN', 'Approval Code', 'Issuing Bank', 'Card Country',
+      'Card Type', 'Card Brand', 'Transaction Date', 'Chargeback Date',
+      'Chargeback Code', 'Chargeback Reason', 'Created At',
+    ]
+    const rows = filtered.map((c) => [
+      c.transaction_id,
+      c.client_transaction_id ?? '',
+      c.merchant_name,
+      c.merchant_id ?? '',
+      c.amount,
+      c.chargeback_amount ?? '',
+      CASE_STATUS_LABELS[c.status],
+      c.acquiring_bank,
+      c.mid ?? '',
+      c.card_number ?? '',
+      c.rrn ?? '',
+      c.approval_code ?? '',
+      c.issuing_bank ?? '',
+      c.card_country ?? '',
+      c.card_type ?? '',
+      c.card_brand ?? '',
+      c.transaction_date,
+      c.chargeback_date ?? '',
+      c.chargeback_code ?? '',
+      c.chargeback_reason ?? '',
+      c.created_at,
+    ])
+    const csv = [headers, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `chargeback-cases-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="flex gap-3">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-wrap gap-3">
+        <div className="relative flex-1 min-w-48">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input
-            placeholder="Search transaction ID, merchant..."
+            placeholder="Search transaction ID, client tx ID, card..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
         </div>
+
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? 'all')}>
-          <SelectTrigger className="w-52">
+          <SelectTrigger className="w-48">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -63,7 +120,40 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
             ))}
           </SelectContent>
         </Select>
+
+        <Select value={merchantFilter} onValueChange={(v) => setMerchantFilter(v ?? 'all')}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="All merchants" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All merchants</SelectItem>
+            {merchants.map((m) => (
+              <SelectItem key={m} value={m}>{m}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <input
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+          className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background text-slate-700"
+          title="From date"
+        />
+        <input
+          type="date"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+          className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background text-slate-700"
+          title="To date"
+        />
+
+        <Button variant="outline" size="sm" onClick={exportCSV} className="h-10">
+          <Download className="w-4 h-4 mr-1" /> Export CSV
+        </Button>
       </div>
+
+      <p className="text-xs text-slate-400">{filtered.length} of {cases.length} cases</p>
 
       {/* Table */}
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
@@ -94,6 +184,9 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
                       <Link href={`/cases/${c.id}`} className="font-mono text-xs text-blue-600 hover:underline">
                         {c.transaction_id}
                       </Link>
+                      {c.client_transaction_id && (
+                        <p className="text-xs text-slate-400 font-mono mt-0.5">{c.client_transaction_id}</p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-slate-900">{c.merchant_name}</td>
                     <td className="px-4 py-3 text-slate-900">{formatCurrency(c.chargeback_amount ?? c.amount)}</td>
