@@ -276,7 +276,7 @@ export default function CaseDetail({ caseData: initial, evidence: initialEvidenc
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
-                <div><span className="text-slate-500">Transaction ID</span><p className="font-mono font-medium">{caseData.transaction_id}</p></div>
+                <div><span className="text-slate-500">Client Transaction ID</span><p className="font-mono font-medium">{caseData.transaction_id}</p></div>
                 <div><span className="text-slate-500">Transaction Date</span><p className="font-medium">{formatDate(caseData.transaction_date)}</p></div>
                 <div><span className="text-slate-500">Type</span><p className="font-medium capitalize">{caseData.transaction_type.replace('_', ' ')}</p></div>
                 <div><span className="text-slate-500">Amount</span><p className="font-medium">{formatCurrency(caseData.amount)}</p></div>

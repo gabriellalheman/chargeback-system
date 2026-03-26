@@ -41,7 +41,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
         <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
           <h2 className="font-semibold text-slate-900">Case Details</h2>
           <div className="grid grid-cols-2 gap-4 text-sm">
-            <div><p className="text-slate-500">Transaction ID</p><p className="font-mono font-medium">{c.transaction_id}</p></div>
+            <div><p className="text-slate-500">Client Transaction ID</p><p className="font-mono font-medium">{c.transaction_id}</p></div>
             <div><p className="text-slate-500">Transaction Date</p><p className="font-medium">{formatDate(c.transaction_date)}</p></div>
             <div><p className="text-slate-500">Merchant</p><p className="font-medium">{c.merchant_name}</p></div>
             <div><p className="text-slate-500">Amount</p><p className="font-medium">{formatCurrency(c.chargeback_amount ?? c.amount)}</p></div>

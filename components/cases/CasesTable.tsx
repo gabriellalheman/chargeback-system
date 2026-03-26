@@ -54,7 +54,7 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
 
   function exportCSV() {
     const headers = [
-      'Transaction ID', 'Client Tx ID', 'Merchant', 'Merchant ID',
+      'Client Transaction ID', 'Merchant', 'Merchant ID',
       'Amount', 'Chargeback Amount', 'Status', 'Acquiring Bank', 'MID',
       'Card Number', 'RRN', 'Approval Code', 'Issuing Bank', 'Card Country',
       'Card Type', 'Card Brand', 'Transaction Date', 'Chargeback Date',
@@ -62,7 +62,6 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
     ]
     const rows = filtered.map((c) => [
       c.transaction_id,
-      c.client_transaction_id ?? '',
       c.merchant_name,
       c.merchant_id ?? '',
       c.amount,
@@ -160,7 +159,7 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
-              <th className="text-left px-4 py-3 text-slate-500 font-medium">Transaction ID</th>
+              <th className="text-left px-4 py-3 text-slate-500 font-medium">Client Transaction ID</th>
               <th className="text-left px-4 py-3 text-slate-500 font-medium">Merchant</th>
               <th className="text-left px-4 py-3 text-slate-500 font-medium">Amount</th>
               <th className="text-left px-4 py-3 text-slate-500 font-medium">Status</th>
@@ -184,9 +183,6 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
                       <Link href={`/cases/${c.id}`} className="font-mono text-xs text-blue-600 hover:underline">
                         {c.transaction_id}
                       </Link>
-                      {c.client_transaction_id && (
-                        <p className="text-xs text-slate-400 font-mono mt-0.5">{c.client_transaction_id}</p>
-                      )}
                     </td>
                     <td className="px-4 py-3 text-slate-900">{c.merchant_name}</td>
                     <td className="px-4 py-3 text-slate-900">{formatCurrency(c.chargeback_amount ?? c.amount)}</td>

@@ -250,12 +250,8 @@ export default function CaseForm({ existing }: Props) {
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Transaction ID *</Label>
+            <Label>Client Transaction ID *</Label>
             <Input value={form.transaction_id} onChange={(e) => set('transaction_id', e.target.value)} required />
-          </div>
-          <div className="space-y-2">
-            <Label>Client Transaction ID</Label>
-            <Input value={form.client_transaction_id} onChange={(e) => set('client_transaction_id', e.target.value)} placeholder="e.g. MHTN-31320" />
           </div>
           <div className="space-y-2">
             <Label>Transaction Date *</Label>
