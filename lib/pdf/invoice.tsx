@@ -5,6 +5,7 @@ import {
   View,
   StyleSheet,
   Font,
+  Image,
 } from '@react-pdf/renderer'
 import { ChargebackCase } from '@/types'
 import { formatDate } from '@/lib/utils'
@@ -156,8 +157,7 @@ export function InvoiceDocument({ caseData, invoiceNumber }: InvoiceProps) {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            {/* TEMPLATE: Replace "Pivot" with your company name, add logo here */}
-            <Text style={styles.company}>Pivot</Text>
+            <Image src="https://pivot-payment.com/blog/content/images/2025/08/Main-Logo.png" style={{ width: 100, marginBottom: 4 }} />
             <Text style={styles.companySubtitle}>Payment Gateway</Text>
           </View>
           <View>
