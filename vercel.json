@@ -1,4 +1,5 @@
 {
+  "alias": ["pivot-chargeback-system.vercel.app"],
   "crons": [
     {
       "path": "/api/cron/deadline-alerts",
