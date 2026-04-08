@@ -54,6 +54,8 @@ export default function CaseForm({ existing }: Props) {
     deadline_pivot_response: existing?.deadline_pivot_response ?? '',
     deadline_chargeback: existing?.deadline_chargeback ?? '',
     arbitration_date: existing?.arbitration_date ?? '',
+    // FDS
+    fraud_type: existing?.fraud_type ?? '',
     // Notes
     notes: existing?.notes ?? '',
   })
@@ -146,6 +148,7 @@ export default function CaseForm({ existing }: Props) {
       chargeback_date: form.chargeback_date || null,
       chargeback_code: form.chargeback_code || null,
       chargeback_reason: form.chargeback_reason || null,
+      fraud_type: (form.fraud_type as 'payment risk' | 'friendly fraud') || null,
       deadline_merchant_response: form.deadline_merchant_response || null,
       deadline_pivot_response: form.deadline_pivot_response || null,
       deadline_chargeback: form.deadline_chargeback || null,
@@ -197,6 +200,21 @@ export default function CaseForm({ existing }: Props) {
       })
 
       toast.success('Case created')
+
+      // Fire FDS chargeback report (non-blocking — card cases with a payment UUID only)
+      if (form.transaction_id) {
+        fetch(`/api/cases/${data.id}/report-chargeback`, { method: 'POST' })
+          .then(async (r) => {
+            if (!r.ok) {
+              const json = await r.json().catch(() => ({}))
+              toast.warning(`Case saved, but FDS update failed: ${json.error ?? r.status}`)
+            } else {
+              toast.success('Chargeback reported to FDS')
+            }
+          })
+          .catch(() => toast.warning('Case saved, but FDS update could not be sent'))
+      }
+
       router.push(`/cases/${data.id}`)
     }
   }
@@ -387,6 +405,17 @@ export default function CaseForm({ existing }: Props) {
                 disabled={isCard && !form.card_brand}
               />
             )}
+          </div>
+
+          <div className="space-y-2">
+            <Label>Fraud Type <span className="text-slate-400 text-xs">(required for FDS reporting)</span></Label>
+            <Select value={form.fraud_type ?? ''} onValueChange={(v) => set('fraud_type', v)}>
+              <SelectTrigger><SelectValue placeholder="Select fraud type..." /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="payment risk">Payment Risk</SelectItem>
+                <SelectItem value="friendly fraud">Friendly Fraud</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Reason — auto-filled when code selected, editable */}

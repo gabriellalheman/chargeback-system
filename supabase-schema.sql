@@ -34,6 +34,7 @@ create table chargeback_cases (
   chargeback_code text,
   chargeback_reason text,
   chargeback_amount numeric(15,2),
+  fraud_type text check (fraud_type in ('payment risk', 'friendly fraud')),
 
   -- Status
   status text not null default 'open'

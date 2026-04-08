@@ -53,6 +53,7 @@ export interface ChargebackCase {
   chargeback_code: string | null
   chargeback_reason: string | null
   chargeback_amount: number | null
+  fraud_type: 'payment risk' | 'friendly fraud' | null
   // Status
   status: CaseStatus
   // Deadlines
