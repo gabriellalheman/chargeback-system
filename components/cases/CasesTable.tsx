@@ -61,7 +61,7 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
       'Chargeback Code', 'Chargeback Reason', 'Created At',
     ]
     const rows = filtered.map((c) => [
-      c.transaction_id,
+      c.client_transaction_id ?? c.transaction_id,
       c.merchant_name,
       c.merchant_id ?? '',
       c.amount,
@@ -181,7 +181,7 @@ export default function CasesTable({ cases }: { cases: ChargebackCase[] }) {
                   <tr key={c.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-4 py-3">
                       <Link href={`/cases/${c.id}`} className="font-mono text-xs text-blue-600 hover:underline">
-                        {c.transaction_id}
+                        {c.client_transaction_id ?? c.transaction_id}
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-slate-900">{c.merchant_name}</td>

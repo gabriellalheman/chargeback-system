@@ -130,6 +130,7 @@ export default function CaseForm({ existing }: Props) {
 
     const payload = {
       ...form,
+      transaction_id: form.transaction_id || form.client_transaction_id,
       amount: parseFloat(form.amount),
       chargeback_amount: form.chargeback_amount ? parseFloat(form.chargeback_amount) : null,
       client_transaction_id: form.client_transaction_id || null,
@@ -251,7 +252,7 @@ export default function CaseForm({ existing }: Props) {
         <CardContent className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>Client Transaction ID *</Label>
-            <Input value={form.transaction_id} onChange={(e) => set('transaction_id', e.target.value)} required />
+            <Input value={form.client_transaction_id} onChange={(e) => set('client_transaction_id', e.target.value)} required />
           </div>
           <div className="space-y-2">
             <Label>Transaction Date *</Label>

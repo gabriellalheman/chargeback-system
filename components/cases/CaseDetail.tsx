@@ -199,7 +199,7 @@ export default function CaseDetail({ caseData: initial, evidence: initialEvidenc
           <div className="flex items-center gap-3 mb-1">
             <Link href="/cases" className="text-slate-400 hover:text-slate-600 text-sm">← Cases</Link>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 font-mono">{caseData.transaction_id}</h1>
+          <h1 className="text-2xl font-bold text-slate-900 font-mono">{caseData.client_transaction_id ?? caseData.transaction_id}</h1>
           <p className="text-slate-500 text-sm mt-1">{caseData.merchant_name} · {formatDate(caseData.created_at)}</p>
         </div>
         <div className="flex gap-2">
@@ -276,7 +276,7 @@ export default function CaseDetail({ caseData: initial, evidence: initialEvidenc
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
-                <div><span className="text-slate-500">Client Transaction ID</span><p className="font-mono font-medium">{caseData.transaction_id}</p></div>
+                <div><span className="text-slate-500">Client Transaction ID</span><p className="font-mono font-medium">{caseData.client_transaction_id ?? caseData.transaction_id}</p></div>
                 <div><span className="text-slate-500">Transaction Date</span><p className="font-medium">{formatDate(caseData.transaction_date)}</p></div>
                 <div><span className="text-slate-500">Type</span><p className="font-medium capitalize">{caseData.transaction_type.replace('_', ' ')}</p></div>
                 <div><span className="text-slate-500">Amount</span><p className="font-medium">{formatCurrency(caseData.amount)}</p></div>
