@@ -126,6 +126,12 @@ export default function CaseForm({ existing }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+
+    if (form.transaction_id && !form.fraud_type) {
+      toast.error('Select a Fraud Type — it is required for FDS reporting')
+      return
+    }
+
     setLoading(true)
 
     const { data: { user } } = await supabase.auth.getUser()
@@ -148,7 +154,7 @@ export default function CaseForm({ existing }: Props) {
       chargeback_date: form.chargeback_date || null,
       chargeback_code: form.chargeback_code || null,
       chargeback_reason: form.chargeback_reason || null,
-      fraud_type: (form.fraud_type as 'payment risk' | 'friendly fraud') || null,
+      ...(form.fraud_type ? { fraud_type: form.fraud_type as 'payment risk' | 'friendly fraud' } : {}),
       deadline_merchant_response: form.deadline_merchant_response || null,
       deadline_pivot_response: form.deadline_pivot_response || null,
       deadline_chargeback: form.deadline_chargeback || null,
