@@ -13,7 +13,7 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import {
   ExternalLink, Upload, FileText, Clock, CheckCircle, XCircle,
-  Download, Pencil, Copy, AlertTriangle
+  Download, Pencil, Copy
 } from 'lucide-react'
 
 interface Props {
@@ -54,8 +54,6 @@ export default function CaseDetail({ caseData: initial, evidence: initialEvidenc
   const [auditLogs, setAuditLogs] = useState(initialLogs)
   const [statusLoading, setStatusLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [deducting, setDeducting] = useState(false)
-
   const shareUrl = `${window.location.origin}/share/${caseData.share_token}`
 
   async function updateStatus(newStatus: CaseStatus) {
@@ -110,23 +108,6 @@ export default function CaseDetail({ caseData: initial, evidence: initialEvidenc
       .eq('id', caseData.id)
     setCaseData((prev) => ({ ...prev, invoice_number: invoiceNumber, invoice_generated_at: new Date().toISOString() }))
     toast.success(`Invoice ${invoiceNumber} generated`)
-  }
-
-  async function handleDeductBalance() {
-    if (!caseData.merchant_id) {
-      toast.error('Merchant ID is required for balance deduction. Edit the case to add it.')
-      return
-    }
-    setDeducting(true)
-    const res = await fetch(`/api/cases/${caseData.id}/deduct`, { method: 'POST' })
-    const json = await res.json()
-    if (!res.ok) {
-      toast.error(json.error ?? 'Deduction failed')
-    } else {
-      setCaseData((prev) => ({ ...prev, balance_deducted: true, balance_deducted_at: new Date().toISOString() }))
-      toast.success('Balance deducted successfully')
-    }
-    setDeducting(false)
   }
 
   async function handleEvidenceUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -443,35 +424,6 @@ export default function CaseDetail({ caseData: initial, evidence: initialEvidenc
                     </Button>
                   )}
 
-                  <Separator />
-
-                  {caseData.balance_deducted ? (
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-green-500" />
-                      <div>
-                        <p className="text-sm font-medium text-green-700">Balance Deducted</p>
-                        <p className="text-xs text-slate-400">{formatDate(caseData.balance_deducted_at)}</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {!caseData.merchant_id && (
-                        <div className="flex items-start gap-2 p-2 bg-yellow-50 rounded text-xs text-yellow-700">
-                          <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                          Add Merchant ID to the case to enable balance deduction.
-                        </div>
-                      )}
-                      <Button
-                        size="sm"
-                        className="w-full"
-                        variant="destructive"
-                        onClick={handleDeductBalance}
-                        disabled={deducting || !caseData.merchant_id}
-                      >
-                        {deducting ? 'Deducting...' : 'Deduct Balance'}
-                      </Button>
-                    </div>
-                  )}
                 </>
               ) : (
                 <p className="text-sm text-slate-400">

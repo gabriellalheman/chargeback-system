@@ -77,6 +77,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Step 1: resolve account_transaction UUID from Metabase
   const accountTransactionUuid = await getAccountTransactionUuid(caseData.transaction_id)
   if (!accountTransactionUuid) {
+    await supabase.from('audit_logs').insert({
+      case_id: id,
+      action: 'fds_update_failed',
+      new_value: `Metabase lookup failed — no account_transaction found for reference_id: ${caseData.transaction_id}`,
+      performed_by: user.id,
+      performed_by_email: user.email,
+    })
     return NextResponse.json(
       { error: `account_transactions record not found for reference_id: ${caseData.transaction_id}` },
       { status: 404 }
