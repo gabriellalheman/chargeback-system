@@ -136,8 +136,9 @@ export default function CaseForm({ existing }: Props) {
 
     const { data: { user } } = await supabase.auth.getUser()
 
+    const { fraud_type, ...formRest } = form
     const payload = {
-      ...form,
+      ...formRest,
       transaction_id: form.transaction_id || form.client_transaction_id,
       amount: parseFloat(form.amount),
       chargeback_amount: form.chargeback_amount ? parseFloat(form.chargeback_amount) : null,
@@ -154,7 +155,7 @@ export default function CaseForm({ existing }: Props) {
       chargeback_date: form.chargeback_date || null,
       chargeback_code: form.chargeback_code || null,
       chargeback_reason: form.chargeback_reason || null,
-      ...(form.fraud_type ? { fraud_type: form.fraud_type as 'payment risk' | 'friendly fraud' } : {}),
+      ...(fraud_type ? { fraud_type: fraud_type as 'payment risk' | 'friendly fraud' } : {}),
       deadline_merchant_response: form.deadline_merchant_response || null,
       deadline_pivot_response: form.deadline_pivot_response || null,
       deadline_chargeback: form.deadline_chargeback || null,
