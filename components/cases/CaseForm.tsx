@@ -297,7 +297,7 @@ export default function CaseForm({ existing }: Props) {
             <Input value={form.merchant_name} onChange={(e) => set('merchant_name', e.target.value)} required />
           </div>
           <div className="space-y-2">
-            <Label>Merchant ID <span className="text-slate-400 text-xs">(for balance deduction)</span></Label>
+            <Label>Merchant ID</Label>
             <Input value={form.merchant_id} onChange={(e) => set('merchant_id', e.target.value)} placeholder="Optional" />
           </div>
           <div className="space-y-2">
