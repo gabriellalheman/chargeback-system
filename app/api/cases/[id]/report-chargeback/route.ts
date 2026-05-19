@@ -10,7 +10,7 @@ const PIVOT_API_KEY = process.env.PIVOT_API_KEY!
 
 const BACKEND_PORTAL_DB_ID = 2
 
-async function getAccountTransactionUuid(paymentUuid: string): Promise<string | null> {
+async function getAccountTransactionUuid(referenceId: string): Promise<string | null> {
   const res = await fetch(`${METABASE_URL}/api/dataset`, {
     method: 'POST',
     headers: {
@@ -23,7 +23,7 @@ async function getAccountTransactionUuid(paymentUuid: string): Promise<string | 
       database: BACKEND_PORTAL_DB_ID,
       type: 'native',
       native: {
-        query: `SELECT uuid FROM account_transactions WHERE reference_id = '${paymentUuid}' LIMIT 1`,
+        query: `SELECT uuid FROM account_transactions WHERE reference_id = '${referenceId}' AND type = 'PAYMENT' LIMIT 1`,
       },
     }),
   })
@@ -58,23 +58,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'No payment UUID on case' }, { status: 400 })
   }
 
-  // Step 1: resolve account_transaction UUID from Metabase via reference_id
   const accountTransactionUuid = await getAccountTransactionUuid(caseData.transaction_id)
   if (!accountTransactionUuid) {
     await supabase.from('audit_logs').insert({
       case_id: id,
       action: 'fds_update_failed',
-      new_value: `Metabase lookup failed — no account_transaction found for reference_id: ${caseData.transaction_id}`,
+      new_value: `Metabase lookup failed — no PAYMENT account_transaction found for reference_id: ${caseData.transaction_id}`,
       performed_by: user.id,
       performed_by_email: user.email,
     })
     return NextResponse.json(
-      { error: `No account_transaction found for reference_id: ${caseData.transaction_id}` },
+      { error: `No PAYMENT account_transaction found for reference_id: ${caseData.transaction_id}` },
       { status: 404 }
     )
   }
 
-  // Step 2: call FDS update
   const fdsRes = await fetch(`${FDS_API_BASE}/${accountTransactionUuid}`, {
     method: 'PATCH',
     headers: {
